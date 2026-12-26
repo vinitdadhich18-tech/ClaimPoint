@@ -1,4 +1,4 @@
-import { getCloudantClient } from '../../integrations/cloudant/client.js';
+import { getCloudantClient } from '../integrations/cloudant/client.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

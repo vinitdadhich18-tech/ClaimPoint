@@ -10,6 +10,12 @@ import { requireSameOrigin } from './middleware/csrf.middleware.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import { checkCloudantHealth } from './integrations/cloudant/client.js';
 import { checkCosHealth } from './integrations/cos/client.js';
+import authRoutes from './routes/auth.routes.js';
+import adminAuthRoutes from './routes/adminAuth.routes.js';
+import reportRoutes from './routes/report.routes.js';
+import adminReportRoutes from './routes/adminReport.routes.js';
+import fileRoutes from './routes/file.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -91,6 +97,13 @@ app.get('/api/v1/ready', async (_req, res) => {
     meta: null,
   });
 });
+
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/admin/auth', adminAuthRoutes);
+app.use('/api/v1/reports', reportRoutes);
+app.use('/api/v1/admin/reports', adminReportRoutes);
+app.use('/api/v1/files', fileRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
 
 // In production, serve the built React frontend from frontend/dist
 if (process.env.NODE_ENV === 'production') {

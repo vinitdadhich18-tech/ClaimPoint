@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Textarea } from '../components/ui/Textarea';
 import { FileUpload } from '../components/ui/FileUpload';
 import { Button } from '../components/ui/Button';
+import { Toast } from '../components/ui/Toast';
+import { apiRequest } from '../services/api';
 import { MOCK_CATEGORIES, MOCK_LOCATIONS } from '../api/mock/mockData';
 
 const DRAFT_KEY = 'claimpoint_report_draft';
 
 export function ReportFormPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialKind = searchParams.get('kind') === 'found' ? 'found' : 'lost';
 
@@ -23,8 +26,9 @@ export function ReportFormPage() {
   const [description, setDescription] = useState('');
   const [privateDetails, setPrivateDetails] = useState('');
   const [noPhotoReason, setNoPhotoReason] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  // Restore draft (privateDetails is never saved to localStorage)
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -49,9 +53,37 @@ export function ReportFormPage() {
     }
   }, [itemName, description, locationDetail]);
 
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      await apiRequest('/reports', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind,
+          itemName,
+          category,
+          locationId,
+          locationDetail,
+          eventDate,
+          description,
+          privateDetails,
+          noPhotoReason,
+        }),
+      });
+      localStorage.removeItem(DRAFT_KEY);
+      navigate('/dashboard');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <form
-      onSubmit={(e) => e.preventDefault()}
+      onSubmit={handleSubmit}
       className="mx-auto max-w-2xl space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6"
     >
       <div>
@@ -72,44 +104,13 @@ export function ReportFormPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          id="report-name"
-          label="Item Name"
-          value={itemName}
-          onChange={(e) => setItemName(e.target.value)}
-          required
-        />
-        <Select
-          id="report-category"
-          label="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          options={MOCK_CATEGORIES.map((c) => ({ value: c, label: c }))}
-        />
-        <Select
-          id="report-location"
-          label="Campus Location"
-          value={locationId}
-          onChange={(e) => setLocationId(e.target.value)}
-          options={MOCK_LOCATIONS.map((l) => ({ value: l.id, label: l.name }))}
-        />
-        <Input
-          id="report-date"
-          type="date"
-          label={kind === 'lost' ? 'Date Lost' : 'Date Found'}
-          value={eventDate}
-          onChange={(e) => setEventDate(e.target.value)}
-          required
-        />
+        <Input id="report-name" label="Item Name" value={itemName} onChange={(e) => setItemName(e.target.value)} required />
+        <Select id="report-category" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} options={MOCK_CATEGORIES.map((c) => ({ value: c, label: c }))} />
+        <Select id="report-location" label="Campus Location" value={locationId} onChange={(e) => setLocationId(e.target.value)} options={MOCK_LOCATIONS.map((l) => ({ value: l.id, label: l.name }))} />
+        <Input id="report-date" type="date" label={kind === 'lost' ? 'Date Lost' : 'Date Found'} value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
       </div>
 
-      <Input
-        id="report-loc-detail"
-        label="Exact Spot / Landmark (optional)"
-        value={locationDetail}
-        onChange={(e) => setLocationDetail(e.target.value)}
-        placeholder="e.g. Second floor reading table"
-      />
+      <Input id="report-loc-detail" label="Exact Spot / Landmark (optional)" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} />
 
       <Textarea
         id="report-desc"
@@ -123,27 +124,18 @@ export function ReportFormPage() {
       {kind === 'found' && (
         <div className="space-y-4 rounded-[4px] border border-[var(--color-stone)] bg-[var(--color-ivory)] p-4">
           <FileUpload label="Photo of Found Item (do not photograph ID or card numbers)" />
-          <Input
-            id="no-photo-reason"
-            label="Or state why it cannot be photographed"
-            value={noPhotoReason}
-            onChange={(e) => setNoPhotoReason(e.target.value)}
-          />
-          <Textarea
-            id="private-details"
-            label="Private Identifying Details (only the college office sees this)"
-            value={privateDetails}
-            onChange={(e) => setPrivateDetails(e.target.value)}
-            rows={3}
-          />
+          <Input id="no-photo-reason" label="Or state why it cannot be photographed" value={noPhotoReason} onChange={(e) => setNoPhotoReason(e.target.value)} />
+          <Textarea id="private-details" label="Private Identifying Details (only the college office sees this)" value={privateDetails} onChange={(e) => setPrivateDetails(e.target.value)} rows={3} />
         </div>
       )}
 
       <div className="sticky bottom-4 flex justify-end bg-[var(--color-paper)] pt-2">
-        <Button type="submit" disabled>
-          Submit Report (Wired in Phase 3)
+        <Button type="submit" loading={loading}>
+          Submit Report
         </Button>
       </div>
+
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </form>
   );
 }

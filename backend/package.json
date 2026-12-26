@@ -20,9 +20,13 @@
     "ibm-cloud-sdk-core": "*",
     "ibm-cos-sdk-v2": "^1.0.1",
     "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.4.0",
+    "sharp": "^0.35.6",
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "supertest": "^7.3.2",
     "vitest": "^2.1.8"
   }
 }

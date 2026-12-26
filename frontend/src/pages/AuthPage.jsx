@@ -1,10 +1,73 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Tabs } from '../components/ui/Tabs';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { Toast } from '../components/ui/Toast';
+import { apiRequest } from '../services/api';
 
 export function AuthPage() {
+  const navigate = useNavigate();
   const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      navigate('/dashboard');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setMode('otp');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email, code }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setMode('login');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-md space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
@@ -20,34 +83,37 @@ export function AuthPage() {
       />
 
       {mode === 'login' && (
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          <Input id="login-email" type="email" label="College Email" placeholder="you@example.edu" required />
-          <Input id="login-pass" type="password" label="Password" required />
-          <Button type="submit" className="w-full" disabled>
-            Sign In (Wired in Phase 3)
+        <form className="space-y-4" onSubmit={handleLogin}>
+          <Input id="login-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="login-pass" type="password" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Button type="submit" className="w-full" loading={loading}>
+            Sign In
           </Button>
         </form>
       )}
 
       {mode === 'register' && (
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          <Input id="reg-name" label="Full Name" required />
-          <Input id="reg-email" type="email" label="College Email" placeholder="you@example.edu" required />
-          <Input id="reg-pass" type="password" label="Password" required />
-          <Button type="submit" className="w-full" disabled>
-            Create Account (Wired in Phase 3)
+        <form className="space-y-4" onSubmit={handleRegister}>
+          <Input id="reg-name" label="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input id="reg-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="reg-pass" type="password" label="Password (min 10 chars)" value={password} onChange={(e) => setPassword(e.target.value)} minLength={10} required />
+          <Button type="submit" className="w-full" loading={loading}>
+            Create Account
           </Button>
         </form>
       )}
 
       {mode === 'otp' && (
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          <Input id="otp-code" label="6-Digit Verification Code" placeholder="123456" required />
-          <Button type="submit" className="w-full" disabled>
-            Verify Email (Wired in Phase 3)
+        <form className="space-y-4" onSubmit={handleVerifyOtp}>
+          <Input id="otp-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="otp-code" label="6-Digit Verification Code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} required />
+          <Button type="submit" className="w-full" loading={loading}>
+            Verify Email
           </Button>
         </form>
       )}
+
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -29,3 +29,18 @@
 
 ### Deferred
 - Wiring Auth, Reports, Claims, and Super Admin screens to live backend endpoints (Phases 3–4).
+
+## Phase 3 — Core Backend and User Workflows (2026-12-26)
+
+### Completed
+- Implemented `backend/src/repositories/store.js` (real Cloudant by default; explicit `USE_MOCK_DB=true` in-memory mock for local dev/tests, refused in production).
+- Implemented `backend/src/integrations/mailer/index.js` (`console` dev driver and `smtp` Nodemailer driver).
+- Implemented `backend/src/services/otp.service.js`, `auth.routes.js`, and `adminAuth.routes.js` (exact domain check, 6-digit HMAC-SHA256 OTP, 10-min expiry, 5 attempts, single-use, 2-step Super Admin OTP login).
+- Implemented `reportStateMachine.js`, `report.serializer.js` (strict public allow-list), `scoring.service.js`, `audit.service.js`, `notification.service.js`, `report.routes.js`, `adminReport.routes.js`, `file.routes.js` (`multer` + `sharp` WebP/EXIF-strip), and `notification.routes.js`.
+- Wired `AuthPage.jsx` and `ReportFormPage.jsx` to `/api/v1/*`.
+- Added `scripts/seed-admin.js`, `backend/src/jobs/run.js`, `docs/API.md`, `postman/ClaimPoint.postman_collection.json`, and `docs/learning/phase3-cloud-operations.md`.
+- Added unit + Supertest integration tests in `backend/tests/phase3.test.js`.
+
+### Deferred
+- Claims, private discussion threads, collection OTP, and physical handover confirmation (Phase 4).
+- Live IBM Cloudant & COS integration test run (pending developer `.env` credentials).
