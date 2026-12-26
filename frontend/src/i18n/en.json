@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "ClaimPoint",
+    "tagline": "Campus Lost & Found Platform"
+  },
+  "nav": {
+    "browse": "Browse Items",
+    "report": "Report Item",
+    "dashboard": "Dashboard",
+    "signIn": "Sign In"
+  },
+  "landing": {
+    "heroTitle": "A calm, verified way to reunite campus belongings.",
+    "heroSubtitle": "Every found item is deposited at the central college office. Owners verify their claim privately—finders and claimants never meet directly.",
+    "ctaLost": "I lost something",
+    "ctaFound": "I found something",
+    "recentTitle": "Recently reported items",
+    "howTitle": "How ClaimPoint works",
+    "trustTitle": "Privacy & verification first"
+  }
+}

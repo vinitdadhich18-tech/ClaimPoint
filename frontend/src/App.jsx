@@ -1,41 +1,53 @@
-import { useEffect, useState } from 'react';
-import { API_BASE_URL, checkBackendHealth } from './services/api';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Layout } from './components/layout/Layout';
+import { Skeleton } from './components/ui/Skeleton';
+
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const ListingsPage = lazy(() =>
+  import('./pages/ListingsPage').then((m) => ({ default: m.ListingsPage }))
+);
+const ItemDetailPage = lazy(() =>
+  import('./pages/ItemDetailPage').then((m) => ({ default: m.ItemDetailPage }))
+);
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const ReportFormPage = lazy(() =>
+  import('./pages/ReportFormPage').then((m) => ({ default: m.ReportFormPage }))
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const StyleguidePage = lazy(() =>
+  import('./pages/StyleguidePage').then((m) => ({ default: m.StyleguidePage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/ErrorPages').then((m) => ({ default: m.NotFoundPage }))
+);
 
 function App() {
-  const [health, setHealth] = useState({ status: 'checking', message: '' });
-
-  useEffect(() => {
-    let active = true;
-
-    checkBackendHealth()
-      .then((data) => {
-        if (active) {
-          setHealth({ status: 'connected', message: data.status || 'ok' });
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setHealth({ status: 'error', message: err.message });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
-    <main className="app-shell">
-      <h1>ClaimPoint</h1>
-      <p>Campus Lost &amp; Found Platform — Project Foundation</p>
-      <p>
-        API Base URL: <code>{API_BASE_URL}</code>
-      </p>
-      <p>
-        Backend Status: <strong>{health.status}</strong>
-        {health.message ? ` (${health.message})` : ''}
-      </p>
-    </main>
+    <BrowserRouter>
+      <Layout>
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/listings" element={<ListingsPage />} />
+            <Route path="/items/:id" element={<ItemDetailPage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/report" element={<ReportFormPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            {import.meta.env.DEV && (
+              <Route path="/dev/styleguide" element={<StyleguidePage />} />
+            )}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </Layout>
+    </BrowserRouter>
   );
 }
 

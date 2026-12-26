@@ -2,13 +2,26 @@
   "name": "claimpoint",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "ClaimPoint — A Campus Lost & Found Platform",
   "scripts": {
     "install:frontend": "npm --prefix frontend install",
     "install:backend": "npm --prefix backend install",
-    "install:all": "npm run install:frontend && npm run install:backend",
+    "install:all": "npm install && npm run install:frontend && npm run install:backend",
+    "dev": "npx concurrently -n API,WEB -c cyan,green \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
-    "build:frontend": "npm --prefix frontend run build"
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend run start",
+    "test": "npm --prefix backend test",
+    "lint": "npx eslint frontend/src backend/src scripts",
+    "format:check": "npx prettier --check \"frontend/src/**/*.{js,jsx,css}\" \"backend/src/**/*.js\" \"scripts/**/*.js\"",
+    "setup-db": "node scripts/setup-db.js",
+    "check:cloud": "node scripts/check-cloud.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2"
   }
 }

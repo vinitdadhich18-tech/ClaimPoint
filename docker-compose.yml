@@ -1,22 +1,12 @@
 services:
-  backend:
+  app:
     build:
-      context: ./backend
-      dockerfile: ../docker/backend.Dockerfile
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "5000:5000"
+      - "8080:8080"
     env_file:
       - .env
     environment:
-      - NODE_ENV=development
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: ../docker/frontend.Dockerfile
-    ports:
-      - "5173:5173"
-    env_file:
-      - .env
-    depends_on:
-      - backend
+      - NODE_ENV=production
+      - PORT=8080

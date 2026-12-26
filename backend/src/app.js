@@ -1,18 +1,54 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { requestIdMiddleware } from './middleware/requestId.js';
+import { createRateLimiter } from './middleware/rateLimiter.js';
+import { requireSameOrigin } from './middleware/csrf.middleware.js';
+import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
+import { checkCloudantHealth } from './integrations/cloudant/client.js';
+import { checkCosHealth } from './integrations/cos/client.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
-const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173';
+// Trust 1 proxy hop (IBM Cloud Code Engine / reverse proxy)
+app.set('trust proxy', 1);
 
+const allowedOrigin = process.env.APP_BASE_URL || 'http://localhost:5173';
+
+app.use(helmet());
 app.use(
   cors({
     origin: allowedOrigin,
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use(requestIdMiddleware);
+app.use(requireSameOrigin(allowedOrigin));
 
+const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 300 });
+app.use('/api', apiLimiter);
+
+// Health check (process is up; no cloud calls)
+app.get('/api/v1/health', (_req, res) => {
+  res.status(200).json({
+    data: {
+      status: 'ok',
+      service: 'claimpoint-backend',
+      timestamp: new Date().toISOString(),
+    },
+    meta: null,
+  });
+});
+
+// Backward-compatible health endpoint
 app.get('/api/health', (_req, res) => {
   res.status(200).json({
     status: 'ok',
@@ -20,5 +56,53 @@ app.get('/api/health', (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Readiness check (verifies Cloudant and COS)
+app.get('/api/v1/ready', async (_req, res) => {
+  const [cloudant, cos] = await Promise.all([
+    checkCloudantHealth(),
+    checkCosHealth(),
+  ]);
+
+  const dependencies = {
+    cloudant: cloudant.ok ? 'up' : 'down',
+    cos: cos.ok ? 'up' : 'down',
+  };
+
+  if (!cloudant.ok || !cos.ok) {
+    const failing = [];
+    if (!cloudant.ok) failing.push('cloudant');
+    if (!cos.ok) failing.push('cos');
+
+    return res.status(503).json({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: `Dependent service(s) unavailable: ${failing.join(', ')}`,
+        details: dependencies,
+      },
+    });
+  }
+
+  return res.status(200).json({
+    data: {
+      status: 'ready',
+      dependencies,
+    },
+    meta: null,
+  });
+});
+
+// In production, serve the built React frontend from frontend/dist
+if (process.env.NODE_ENV === 'production') {
+  const distPath = path.resolve(__dirname, '../../../frontend/dist');
+  app.use(express.static(distPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    return res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
