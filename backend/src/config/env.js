@@ -12,6 +12,7 @@ const envSchema = z.object({
   CODE_ENCRYPTION_KEY: z.string().min(1, 'CODE_ENCRYPTION_KEY is required'),
 
   CLOUDANT_URL: z.string().optional().default(''),
+  CLOUDANT_SETUP_APIKEY: z.string().optional().default(''),
   CLOUDANT_APIKEY: z.string().optional().default(''),
   CLOUDANT_DB: z.string().min(1).default('claimpoint'),
   CLOUDANT_AUDIT_DB: z.string().min(1).default('claimpoint_audit'),

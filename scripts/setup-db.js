@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { getCloudantClient } from '../backend/src/integrations/cloudant/client.js';
+import { getCloudantSetupClient } from '../backend/src/integrations/cloudant/client.js';
 
 const MAIN_DB = process.env.CLOUDANT_DB || 'claimpoint';
 const AUDIT_DB = process.env.CLOUDANT_AUDIT_DB || 'claimpoint_audit';
@@ -55,9 +55,9 @@ async function ensureDb(client, dbName) {
 }
 
 async function main() {
-  const client = getCloudantClient();
+  const client = getCloudantSetupClient();
   if (!client) {
-    console.error('Missing CLOUDANT_URL or CLOUDANT_APIKEY in environment.');
+    console.error('Missing CLOUDANT_URL or CLOUDANT_SETUP_APIKEY in environment.');
     process.exit(1);
   }
 
