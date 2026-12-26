@@ -113,7 +113,7 @@ app.use('/api/v1/admin', adminToolsRoutes);
 
 // In production, serve the built React frontend from frontend/dist
 if (process.env.NODE_ENV === 'production') {
-  const distPath = path.resolve(__dirname, '../../../frontend/dist');
+  const distPath = path.resolve(__dirname, '../../frontend/dist');
   app.use(express.static(distPath));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();

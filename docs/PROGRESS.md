@@ -55,3 +55,15 @@
 
 ### Deferred
 - Cloudant backup/restore CLI (`scripts/restore.js` — restore untested until live Cloudant credentials are configured in `.env`).
+
+## Phase 5 — Integration, Testing and Deployment (2026-12-26)
+
+### Completed
+- Added `backend/tests/phase5.test.js` covering unauthenticated route protection, CSRF Origin check, Helmet headers, and the full end-to-end ClaimPoint journey (report → approve → receive → claim → approve → OTP → confirm handover → `returned`).
+- Created `docs/SECURITY.md`, `docs/IAM.md`, `docs/RECOVERY_DRILL.md`, and `docs/learning/phase5-deployment.md`.
+- Verified `docker build -t claimpoint:1.0 .` and container runtime `/api/v1/health` on port `8080`.
+
+### Blocked / Deferred (Requires Developer Credentials & CLI)
+- Live IBM Cloudant & COS verification (`npm run check:cloud`) — no `.env` credentials present.
+- IBM Cloud Code Engine deployment & scheduled jobs — `ibmcloud` CLI is not installed on this machine and no IBM Cloud account credentials are configured.
+- Live backup & recovery drill — marked "restore untested" in `docs/RECOVERY_DRILL.md`.
