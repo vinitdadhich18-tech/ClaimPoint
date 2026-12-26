@@ -62,6 +62,7 @@ async function checkCos() {
 }
 
 async function main() {
+  const cloudantOnly = process.argv.includes('--cloudant-only');
   let failed = false;
   try {
     await checkCloudant();
@@ -70,11 +71,13 @@ async function main() {
     failed = true;
   }
 
-  try {
-    await checkCos();
-  } catch (err) {
-    console.error('FAIL: COS check ->', err.message);
-    failed = true;
+  if (!cloudantOnly) {
+    try {
+      await checkCos();
+    } catch (err) {
+      console.error('FAIL: COS check ->', err.message);
+      failed = true;
+    }
   }
 
   if (failed) process.exit(1);

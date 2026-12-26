@@ -23,5 +23,8 @@
     "concurrently": "^9.1.2",
     "eslint": "^9.17.0",
     "prettier": "^3.4.2"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
   }
 }
