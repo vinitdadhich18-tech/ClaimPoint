@@ -16,6 +16,9 @@ import reportRoutes from './routes/report.routes.js';
 import adminReportRoutes from './routes/adminReport.routes.js';
 import fileRoutes from './routes/file.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import claimRoutes from './routes/claim.routes.js';
+import adminClaimRoutes from './routes/adminClaim.routes.js';
+import adminToolsRoutes from './routes/adminTools.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,6 +107,9 @@ app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/admin/reports', adminReportRoutes);
 app.use('/api/v1/files', fileRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1', claimRoutes);
+app.use('/api/v1/admin', adminClaimRoutes);
+app.use('/api/v1/admin', adminToolsRoutes);
 
 // In production, serve the built React frontend from frontend/dist
 if (process.env.NODE_ENV === 'production') {

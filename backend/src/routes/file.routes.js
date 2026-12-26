@@ -5,12 +5,13 @@ import sharp from 'sharp';
 import { getDoc, insertDoc, updateWithConflictRetry, isMockDbEnabled } from '../repositories/store.js';
 import { putObject, getObjectStream, deleteObject } from '../integrations/cos/client.js';
 import { requireAuth, requireVerified } from '../middleware/auth.middleware.js';
+import { claimAccess } from '../services/claimAccess.js';
 
 const router = Router();
 const db = () => process.env.CLOUDANT_DB || 'claimpoint';
 
 // In-memory mock object store for local dev/test when USE_MOCK_DB=true
-const mockObjects = new Map();
+export const mockObjects = new Map();
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -125,7 +126,14 @@ router.get('/:id', async (req, res, next) => {
     const isOwner = req.user?.sub === file.ownerId;
     const isAdmin = req.user?.role === 'super_admin';
 
-    if (!isPublic && !isOwner && !isAdmin) {
+    if (file.purpose === 'claim_evidence' && file.claimId) {
+      const claim = await getDoc(db(), file.claimId);
+      const report = claim ? await getDoc(db(), claim.reportId) : null;
+      const access = claimAccess(req.user, claim, report);
+      if (!access.allowed || !access.canSeeEvidence) {
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'File not found', details: null } });
+      }
+    } else if (!isPublic && !isOwner && !isAdmin) {
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'File not found', details: null } });
     }
 

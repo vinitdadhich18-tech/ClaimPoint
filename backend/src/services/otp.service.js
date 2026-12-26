@@ -35,22 +35,32 @@ export function hashOtp(code, pepper = process.env.OTP_PEPPER) {
   return crypto.createHmac('sha256', pepper).update(String(code)).digest('hex');
 }
 
-export async function createOtp(purpose, userId) {
+export async function createOtp(purpose, userId, { cooldownMs = 60_000 } = {}) {
   const db = process.env.CLOUDANT_DB || 'claimpoint';
   const otpId = `otp:${purpose}:${userId}`;
   const code = generateOtpCode();
   const codeHash = hashOtp(code);
-  const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+  const now = Date.now();
+  const expiresAt = new Date(now + OTP_TTL_MS).toISOString();
 
   const existing = await getDoc(db, otpId);
   if (existing) {
-    await updateWithConflictRetry(db, otpId, (doc) => ({
-      ...doc,
-      codeHash,
-      expiresAt,
-      attempts: 0,
-      consumedAt: null,
-    }));
+    await updateWithConflictRetry(db, otpId, (doc) => {
+      if (doc.lastSentAt && now - new Date(doc.lastSentAt).getTime() < cooldownMs) {
+        const err = new Error('Please wait before requesting another verification code');
+        err.statusCode = 429;
+        err.code = 'OTP_COOLDOWN';
+        throw err;
+      }
+      return {
+        ...doc,
+        codeHash,
+        expiresAt,
+        lastSentAt: new Date(now).toISOString(),
+        attempts: 0,
+        consumedAt: null,
+      };
+    });
   } else {
     await insertDoc(db, {
       _id: otpId,
@@ -59,6 +69,7 @@ export async function createOtp(purpose, userId) {
       userId,
       codeHash,
       expiresAt,
+      lastSentAt: new Date(now).toISOString(),
       attempts: 0,
       consumedAt: null,
     });

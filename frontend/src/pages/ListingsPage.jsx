@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Filter } from 'lucide-react';
 import { Input } from '../components/ui/Input';
@@ -7,9 +7,8 @@ import { Button } from '../components/ui/Button';
 import { Drawer } from '../components/ui/Drawer';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MOCK_REPORTS, MOCK_CATEGORIES, MOCK_LOCATIONS } from '../api/mock/mockData';
-
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
+import { apiRequest } from '../services/api';
+import { CATEGORIES, CAMPUS_LOCATIONS } from '../constants/catalog';
 
 export function ListingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,20 +34,18 @@ export function ListingsPage() {
     setSearchParams({});
   }
 
-  const items = useMemo(() => {
-    const source = USE_MOCKS ? MOCK_REPORTS : [];
-    return source
-      .filter((item) => (kind === 'all' ? true : item.kind === kind))
-      .filter((item) => (category === 'all' ? true : item.category === category))
-      .filter((item) => (location === 'all' ? true : item.locationId === location))
-      .filter((item) =>
-        q ? item.itemName.toLowerCase().includes(q.toLowerCase()) : true
-      )
-      .sort((a, b) =>
-        sort === 'oldest'
-          ? a.eventDate.localeCompare(b.eventDate)
-          : b.eventDate.localeCompare(a.eventDate)
-      );
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (kind !== 'all') params.set('kind', kind);
+    if (category !== 'all') params.set('category', category);
+    if (location !== 'all') params.set('locationId', location);
+    if (sort) params.set('sort', sort);
+    apiRequest(`/reports?${params.toString()}`)
+      .then((res) => setItems(res.data || []))
+      .catch(() => setItems([]));
   }, [q, kind, category, location, sort]);
 
   const filterControls = (
@@ -78,7 +75,7 @@ export function ListingsPage() {
         onChange={(e) => updateParam('category', e.target.value)}
         options={[
           { value: 'all', label: 'All categories' },
-          ...MOCK_CATEGORIES.map((c) => ({ value: c, label: c })),
+          ...CATEGORIES.map((c) => ({ value: c, label: c })),
         ]}
       />
       <Select
@@ -88,7 +85,7 @@ export function ListingsPage() {
         onChange={(e) => updateParam('location', e.target.value)}
         options={[
           { value: 'all', label: 'All locations' },
-          ...MOCK_LOCATIONS.map((l) => ({ value: l.id, label: l.name })),
+          ...CAMPUS_LOCATIONS.map((l) => ({ value: l.id, label: l.name })),
         ]}
       />
       <Button variant="quiet" onClick={clearAll} className="w-full">

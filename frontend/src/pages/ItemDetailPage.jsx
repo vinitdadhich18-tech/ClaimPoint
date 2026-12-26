@@ -1,17 +1,22 @@
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
 import { ImageFrame } from '../components/ui/ImageFrame';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MOCK_REPORTS } from '../api/mock/mockData';
-
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
+import { apiRequest } from '../services/api';
 
 export function ItemDetailPage() {
   const { id } = useParams();
   const decodedId = decodeURIComponent(id || '');
-  const item = USE_MOCKS ? MOCK_REPORTS.find((r) => r._id === decodedId) : null;
+  const [item, setItem] = useState(null);
+
+  useEffect(() => {
+    apiRequest(`/reports/${encodeURIComponent(decodedId)}`)
+      .then((res) => setItem(res.data || null))
+      .catch(() => setItem(null));
+  }, [decodedId]);
 
   if (!item) {
     return (

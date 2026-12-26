@@ -8,7 +8,7 @@ import { FileUpload } from '../components/ui/FileUpload';
 import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
 import { apiRequest } from '../services/api';
-import { MOCK_CATEGORIES, MOCK_LOCATIONS } from '../api/mock/mockData';
+import { CATEGORIES, CAMPUS_LOCATIONS } from '../constants/catalog';
 
 const DRAFT_KEY = 'claimpoint_report_draft';
 
@@ -19,8 +19,8 @@ export function ReportFormPage() {
 
   const [kind, setKind] = useState(initialKind);
   const [itemName, setItemName] = useState('');
-  const [category, setCategory] = useState(MOCK_CATEGORIES[0]);
-  const [locationId, setLocationId] = useState(MOCK_LOCATIONS[0].id);
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [locationId, setLocationId] = useState(CAMPUS_LOCATIONS[0].id);
   const [locationDetail, setLocationDetail] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [description, setDescription] = useState('');
@@ -105,8 +105,8 @@ export function ReportFormPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input id="report-name" label="Item Name" value={itemName} onChange={(e) => setItemName(e.target.value)} required />
-        <Select id="report-category" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} options={MOCK_CATEGORIES.map((c) => ({ value: c, label: c }))} />
-        <Select id="report-location" label="Campus Location" value={locationId} onChange={(e) => setLocationId(e.target.value)} options={MOCK_LOCATIONS.map((l) => ({ value: l.id, label: l.name }))} />
+        <Select id="report-category" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
+        <Select id="report-location" label="Campus Location" value={locationId} onChange={(e) => setLocationId(e.target.value)} options={CAMPUS_LOCATIONS.map((l) => ({ value: l.id, label: l.name }))} />
         <Input id="report-date" type="date" label={kind === 'lost' ? 'Date Lost' : 'Date Found'} value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
       </div>
 

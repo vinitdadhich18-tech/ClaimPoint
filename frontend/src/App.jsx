@@ -24,6 +24,9 @@ const DashboardPage = lazy(() =>
 const StyleguidePage = lazy(() =>
   import('./pages/StyleguidePage').then((m) => ({ default: m.StyleguidePage }))
 );
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
 const NotFoundPage = lazy(() =>
   import('./pages/ErrorPages').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -40,6 +43,7 @@ function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/report" element={<ReportFormPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             {import.meta.env.DEV && (
               <Route path="/dev/styleguide" element={<StyleguidePage />} />
             )}

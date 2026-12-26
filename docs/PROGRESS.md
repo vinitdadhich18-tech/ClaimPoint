@@ -44,3 +44,14 @@
 ### Deferred
 - Claims, private discussion threads, collection OTP, and physical handover confirmation (Phase 4).
 - Live IBM Cloudant & COS integration test run (pending developer `.env` credentials).
+
+## Phase 4 — Claims, Administration and Handover (2026-12-26)
+
+### Completed
+- Implemented `crypto.service.js` (AES-256-GCM collection code encryption + contact info masking), `claimAccess.js` (privacy matrix), `claim.routes.js`, `adminClaim.routes.js` (receive, approve with `approvedClaimId` conflict check, reject, 2-step OTP verify + handover confirm).
+- Implemented `adminTools.routes.js` (user moderation, read-only audit log, analytics, CSV export with formula-injection neutralization, settings).
+- Deleted `frontend/src/api/mock/`, wired `LandingPage.jsx`, `ListingsPage.jsx`, `ItemDetailPage.jsx`, `ReportFormPage.jsx` to `/api/v1/*`, and added `AdminPage.jsx` (`/admin`).
+- Added `docs/ANALYTICS.md`, `docs/learning/phase4-claims-and-security.md`, and `backend/tests/phase4.test.js`.
+
+### Deferred
+- Cloudant backup/restore CLI (`scripts/restore.js` — restore untested until live Cloudant credentials are configured in `.env`).

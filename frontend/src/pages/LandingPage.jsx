@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Lenis from 'lenis';
@@ -6,10 +6,8 @@ import { Shield, Lock, Building2, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MOCK_REPORTS } from '../api/mock/mockData';
+import { apiRequest } from '../services/api';
 import { t } from '../i18n';
-
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 
 const STEPS = [
   { num: '01', title: 'Report Lost or Found', desc: 'Submit item details with your verified college email. Private identifying details stay hidden.' },
@@ -37,7 +35,13 @@ export function LandingPage() {
     };
   }, []);
 
-  const recentItems = USE_MOCKS ? MOCK_REPORTS : [];
+  const [recentItems, setRecentItems] = useState([]);
+
+  useEffect(() => {
+    apiRequest('/reports?limit=5')
+      .then((res) => setRecentItems(res.data || []))
+      .catch(() => setRecentItems([]));
+  }, []);
 
   return (
     <div className="space-y-20">

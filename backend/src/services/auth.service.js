@@ -12,13 +12,13 @@ export async function verifyPassword(plainText, hash) {
 }
 
 export function signAuthToken(
-  { userId, role, emailVerified, sessionVersion },
+  { userId, role, emailVerified, sessionVersion, adminOtpVerified = false },
   secret = process.env.JWT_SECRET,
   expiresIn = '7d'
 ) {
   if (!secret) throw new Error('JWT_SECRET is required');
   return jwt.sign(
-    { sub: userId, role, emailVerified, sessionVersion },
+    { sub: userId, role, emailVerified, sessionVersion, adminOtpVerified },
     secret,
     { expiresIn }
   );

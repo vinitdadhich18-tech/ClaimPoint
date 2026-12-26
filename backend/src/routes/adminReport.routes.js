@@ -1,5 +1,9 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
-import { getDoc, updateWithConflictRetry, findWithBookmark } from '../repositories/store.js';
+import sharp from 'sharp';
+import { getDoc, insertDoc, updateWithConflictRetry, findWithBookmark, isMockDbEnabled } from '../repositories/store.js';
+import { putObject, getObjectStream } from '../integrations/cos/client.js';
+import { mockObjects } from './file.routes.js';
 import { requireAuth, requireRole } from '../middleware/auth.middleware.js';
 import { assertTransition } from '../services/reportStateMachine.js';
 import { recordAudit } from '../services/audit.service.js';
@@ -114,6 +118,93 @@ router.post('/:id/extend', async (req, res, next) => {
     res.status(200).json({ data: updated, meta: null });
   } catch (err) {
     next(err);
+  }
+});
+
+// Redact sensitive regions from a private report_original image and save a public report_public copy
+router.post('/:id/redact', async (req, res, next) => {
+  try {
+    const { fileId, regions = [] } = req.body || {};
+    const report = await getDoc(db(), req.params.id);
+    if (!report || report.type !== 'report') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Report not found', details: null } });
+    }
+    const origFile = await getDoc(db(), fileId);
+    if (!origFile || origFile.reportId !== report._id || origFile.purpose !== 'report_original') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Original image not found', details: null } });
+    }
+
+    let origBuffer;
+    if (isMockDbEnabled()) {
+      origBuffer = mockObjects.get(origFile.objectKey);
+    } else {
+      const stream = getObjectStream({ bucket: origFile.bucket, key: origFile.objectKey });
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      origBuffer = Buffer.concat(chunks);
+    }
+    if (!origBuffer) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Image object missing', details: null } });
+    }
+
+    const overlays = (Array.isArray(regions) ? regions : []).map((r) => ({
+      input: {
+        create: {
+          width: Math.max(1, Math.round(r.width || 40)),
+          height: Math.max(1, Math.round(r.height || 40)),
+          channels: 4,
+          background: { r: 34, g: 38, b: 31, alpha: 1 },
+        },
+      },
+      left: Math.max(0, Math.round(r.x || 0)),
+      top: Math.max(0, Math.round(r.y || 0)),
+    }));
+
+    const redactedBuffer = await sharp(origBuffer)
+      .composite(overlays)
+      .webp({ quality: 82 })
+      .toBuffer();
+
+    const publicFileId = `file:${crypto.randomUUID()}`;
+    const publicKey = `reports/${report._id}/public-${crypto.randomUUID()}.webp`;
+    const sha256 = crypto.createHash('sha256').update(redactedBuffer).digest('hex');
+
+    if (isMockDbEnabled()) {
+      mockObjects.set(publicKey, redactedBuffer);
+    } else {
+      await putObject({ bucket: origFile.bucket, key: publicKey, body: redactedBuffer, contentType: 'image/webp' });
+    }
+
+    await insertDoc(db(), {
+      _id: publicFileId,
+      type: 'file',
+      ownerId: origFile.ownerId,
+      reportId: report._id,
+      purpose: 'report_public',
+      bucket: origFile.bucket,
+      objectKey: publicKey,
+      mime: 'image/webp',
+      size: redactedBuffer.length,
+      sha256,
+      visibility: 'public',
+    });
+
+    await updateWithConflictRetry(db(), report._id, (d) => ({
+      ...d,
+      publicImageIds: [...(d.publicImageIds || []), publicFileId],
+    }));
+
+    await recordAudit({
+      adminId: req.user.sub,
+      action: 'report.redact_image',
+      targetType: 'report',
+      targetId: report._id,
+      reason: `Redacted ${overlays.length} region(s) into ${publicFileId}`,
+    });
+
+    return res.status(201).json({ data: { publicFileId }, meta: null });
+  } catch (err) {
+    return next(err);
   }
 });
 

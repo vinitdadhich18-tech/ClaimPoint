@@ -14,3 +14,7 @@
 - **Context:** Express serves `/api/v1/*` and the built React static bundle (`frontend/dist`).
 - **Decision:** Package both into one Docker image listening on port `8080`.
 - **Consequences:** No CORS complexity in production, simpler deployment, and single-service scaling.
+
+## ADR-004: Privacy-preserving reading of "finder may review"
+- **Context:** Finders should be able to ask/answer questions about a found item without seeing claimant identity, answers, or evidence.
+- **Decision:** Enforce `claimAccess(user, claim, report)` so finders see "Claimant" and visible discussion messages only.
