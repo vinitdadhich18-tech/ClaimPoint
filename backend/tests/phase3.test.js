@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import { isAllowedDomain } from '../src/services/otp.service.js';
+import { isAllowedDomain, createOtp, userIdFromEmail } from '../src/services/otp.service.js';
 import { assertTransition } from '../src/services/reportStateMachine.js';
 import { scorePair } from '../src/services/scoring.service.js';
 import { serializePublicReport } from '../src/serializers/report.serializer.js';
-import { resetMockDb, insertDoc } from '../src/repositories/store.js';
+import { resetMockDb, insertDoc, getDoc } from '../src/repositories/store.js';
 import { hashPassword } from '../src/services/auth.service.js';
 import app from '../src/app.js';
 
@@ -168,5 +168,50 @@ describe('Phase 3 — Integration Tests (MOCK DB)', () => {
       .get('/api/v1/auth/me')
       .set('Cookie', logout.headers['set-cookie'] || []);
     expect(meAfterLogout.status).toBe(401);
+  });
+
+  it('invalidates old session cookie after password reset (sessionVersion increment)', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    const email = 'reset-session@example.edu';
+    const userId = userIdFromEmail(email);
+
+    await insertDoc(db, {
+      _id: userId,
+      type: 'user',
+      name: 'Reset User',
+      email,
+      passwordHash: await hashPassword('OldPassword@123'),
+      role: 'student',
+      emailVerified: true,
+      accountStatus: 'active',
+      sessionVersion: 1,
+    });
+
+    // 1. Sign in to obtain valid session cookie
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'OldPassword@123' });
+    expect(loginRes.status).toBe(200);
+    const oldCookie = loginRes.headers['set-cookie'];
+
+    // 2. Confirm /auth/me succeeds before reset
+    const meBefore = await request(app).get('/api/v1/auth/me').set('Cookie', oldCookie);
+    expect(meBefore.status).toBe(200);
+
+    // 3. Complete password reset using test OTP fixture
+    const { code } = await createOtp('reset_password', userId);
+    const resetRes = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ email, code, newPassword: 'NewPassword@456' });
+    expect(resetRes.status).toBe(200);
+
+    // 4. Confirm sessionVersion incremented
+    const updatedUser = await getDoc(db, userId);
+    expect(updatedUser.sessionVersion).toBe(2);
+
+    // 5. Old session cookie is rejected with 401 SESSION_REVOKED
+    const meAfter = await request(app).get('/api/v1/auth/me').set('Cookie', oldCookie);
+    expect(meAfter.status).toBe(401);
+    expect(meAfter.body.error.code).toBe('SESSION_REVOKED');
   });
 });
