@@ -163,5 +163,10 @@ describe('Phase 3 — Integration Tests (MOCK DB)', () => {
     const logout = await request(app).post('/api/v1/auth/logout');
     expect(logout.status).toBe(200);
     expect(logout.headers['set-cookie']?.[0]).toMatch(/claimpoint_token=;/);
+
+    const meAfterLogout = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Cookie', logout.headers['set-cookie'] || []);
+    expect(meAfterLogout.status).toBe(401);
   });
 });

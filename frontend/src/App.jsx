@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
+import { RequireAuth } from './components/auth/RequireAuth';
 import { Skeleton } from './components/ui/Skeleton';
 
 const LandingPage = lazy(() =>
@@ -41,8 +42,22 @@ function App() {
             <Route path="/listings" element={<ListingsPage />} />
             <Route path="/items/:id" element={<ItemDetailPage />} />
             <Route path="/auth" element={<AuthPage />} />
-            <Route path="/report" element={<ReportFormPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/report"
+              element={
+                <RequireAuth>
+                  <ReportFormPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <RequireAuth>
+                  <DashboardPage />
+                </RequireAuth>
+              }
+            />
             <Route path="/admin" element={<AdminPage />} />
             {import.meta.env.DEV && (
               <Route path="/dev/styleguide" element={<StyleguidePage />} />
