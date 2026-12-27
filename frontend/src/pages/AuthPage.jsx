@@ -14,6 +14,7 @@ export function AuthPage() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [toast, setToast] = useState(null);
 
   async function handleLogin(e) {
@@ -30,6 +31,26 @@ export function AuthPage() {
       setToast({ type: 'error', message: err.message });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!email) {
+      setToast({ type: 'error', message: 'Please enter your college email first.' });
+      return;
+    }
+    setResending(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/resend-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setResending(false);
     }
   }
 
@@ -51,6 +72,26 @@ export function AuthPage() {
     }
   }
 
+  async function handleResendOtp() {
+    if (!email) {
+      setToast({ type: 'error', message: 'Please enter your college email first.' });
+      return;
+    }
+    setResending(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/resend-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function handleVerifyOtp(e) {
     e.preventDefault();
     setLoading(true);
@@ -66,6 +107,26 @@ export function AuthPage() {
       setToast({ type: 'error', message: err.message });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!email) {
+      setToast({ type: 'error', message: 'Please enter your college email first.' });
+      return;
+    }
+    setResending(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/resend-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setResending(false);
     }
   }
 
@@ -109,6 +170,16 @@ export function AuthPage() {
           <Input id="otp-code" label="6-Digit Verification Code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} required />
           <Button type="submit" className="w-full" loading={loading}>
             Verify Email
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            loading={resending}
+            disabled={loading || resending}
+            onClick={handleResendOtp}
+          >
+            Resend Verification Code
           </Button>
         </form>
       )}

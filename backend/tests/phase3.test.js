@@ -138,4 +138,18 @@ describe('Phase 3 — Integration Tests (MOCK DB)', () => {
     expect(res.body.data[0].itemName).toBe('Blue Bottle');
     expect(res.body.data[0].privateDetails).toBeUndefined();
   });
+
+  it('resends OTP for an existing unverified account and enforces cooldown', async () => {
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ name: 'Student', email: 'resend@example.edu', password: 'Password@1234' });
+    expect(reg.status).toBe(200);
+
+    // Immediate resend hits 60s per-account cooldown
+    const resCooldown = await request(app)
+      .post('/api/v1/auth/resend-otp')
+      .send({ email: 'resend@example.edu' });
+    expect(resCooldown.status).toBe(429);
+    expect(resCooldown.body.error.code).toBe('OTP_COOLDOWN');
+  });
 });
