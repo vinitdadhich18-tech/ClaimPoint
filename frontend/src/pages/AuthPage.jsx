@@ -12,6 +12,7 @@ export function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -54,6 +55,44 @@ export function AuthPage() {
     }
   }
 
+  async function handleForgotPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setMode('reset');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResetPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, code, newPassword }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setNewPassword('');
+      setCode('');
+      setMode('login');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleRegister(e) {
     e.preventDefault();
     setLoading(true);
@@ -89,6 +128,44 @@ export function AuthPage() {
       setToast({ type: 'error', message: err.message });
     } finally {
       setResending(false);
+    }
+  }
+
+  async function handleForgotPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setMode('reset');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResetPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, code, newPassword }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setNewPassword('');
+      setCode('');
+      setMode('login');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -130,6 +207,44 @@ export function AuthPage() {
     }
   }
 
+  async function handleForgotPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setMode('reset');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResetPassword(e) {
+    e.preventDefault();
+    setLoading(true);
+    setToast(null);
+    try {
+      const res = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, code, newPassword }),
+      });
+      setToast({ type: 'info', message: res.data.message });
+      setNewPassword('');
+      setCode('');
+      setMode('login');
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-md space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
       <h1 className="text-2xl font-semibold">Campus Account</h1>
@@ -138,6 +253,7 @@ export function AuthPage() {
           { id: 'login', label: 'Sign In' },
           { id: 'register', label: 'Register' },
           { id: 'otp', label: 'Verify OTP' },
+          { id: 'forgot', label: 'Reset Password' },
         ]}
         activeId={mode}
         onChange={setMode}
@@ -150,6 +266,13 @@ export function AuthPage() {
           <Button type="submit" className="w-full" loading={loading}>
             Sign In
           </Button>
+          <button
+            type="button"
+            onClick={() => setMode('forgot')}
+            className="w-full text-center text-xs font-medium text-[var(--color-forest)] hover:underline"
+          >
+            Forgot password?
+          </button>
         </form>
       )}
 
@@ -180,6 +303,26 @@ export function AuthPage() {
             onClick={handleResendOtp}
           >
             Resend Verification Code
+          </Button>
+        </form>
+      )}
+
+      {mode === 'forgot' && (
+        <form className="space-y-4" onSubmit={handleForgotPassword}>
+          <Input id="forgot-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Button type="submit" className="w-full" loading={loading}>
+            Send Reset Code
+          </Button>
+        </form>
+      )}
+
+      {mode === 'reset' && (
+        <form className="space-y-4" onSubmit={handleResetPassword}>
+          <Input id="reset-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="reset-code" label="6-Digit Reset Code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} required />
+          <Input id="reset-pass" type="password" label="New Password (min 10 chars)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={10} required />
+          <Button type="submit" className="w-full" loading={loading}>
+            Update Password
           </Button>
         </form>
       )}

@@ -152,4 +152,16 @@ describe('Phase 3 — Integration Tests (MOCK DB)', () => {
     expect(resCooldown.status).toBe(429);
     expect(resCooldown.body.error.code).toBe('OTP_COOLDOWN');
   });
+
+  it('handles forgot-password generically and clears cookie on logout', async () => {
+    const forgot = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'nonexistent@example.edu' });
+    expect(forgot.status).toBe(200);
+    expect(forgot.body.data.message).toMatch(/If an active account exists/i);
+
+    const logout = await request(app).post('/api/v1/auth/logout');
+    expect(logout.status).toBe(200);
+    expect(logout.headers['set-cookie']?.[0]).toMatch(/claimpoint_token=;/);
+  });
 });

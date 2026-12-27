@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, ShieldCheck } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, X, ShieldCheck, LogOut } from 'lucide-react';
+import { apiRequest } from '../../services/api';
 import { t } from '../../i18n';
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
@@ -14,6 +15,18 @@ const NAV_LINKS = [
 
 export function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  async function handleSignOut() {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' });
+    } catch {
+      // Proceed to clear local state and redirect even if offline
+    } finally {
+      setMenuOpen(false);
+      navigate('/auth');
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-ivory)] text-[var(--color-charcoal)]">
@@ -56,6 +69,14 @@ export function Layout({ children }) {
                 {t(item.label)}
               </NavLink>
             ))}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[var(--color-muted)] hover:text-[var(--color-danger)]"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
           </nav>
 
           <button
@@ -82,6 +103,14 @@ export function Layout({ children }) {
                   {t(item.label)}
                 </NavLink>
               ))}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="flex min-h-[44px] items-center gap-2 rounded-[4px] px-3 text-left text-sm font-medium text-[var(--color-danger)] hover:bg-[var(--color-sage)]"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </nav>
         )}
