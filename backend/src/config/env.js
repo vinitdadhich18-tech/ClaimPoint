@@ -17,6 +17,9 @@ const envSchema = z.object({
   CLOUDANT_DB: z.string().min(1).default('claimpoint'),
   CLOUDANT_AUDIT_DB: z.string().min(1).default('claimpoint_audit'),
 
+  STORAGE_PROVIDER: z.enum(['local', 'cos']).default('local'),
+  LOCAL_STORAGE_DIR: z.string().optional().default('./data/uploads'),
+
   COS_ENDPOINT: z.string().optional().default(''),
   COS_APIKEY: z.string().optional().default(''),
   COS_INSTANCE_CRN: z.string().optional().default(''),

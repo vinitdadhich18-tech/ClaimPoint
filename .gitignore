@@ -23,6 +23,9 @@ backend/dist/
 # Private development prompts — never commit
 /prompts/
 
+# Local storage uploads
+data/
+
 # Logs
 logs/
 *.log

@@ -9,7 +9,7 @@ import { createRateLimiter } from './middleware/rateLimiter.js';
 import { requireSameOrigin } from './middleware/csrf.middleware.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import { checkCloudantHealth } from './integrations/cloudant/client.js';
-import { checkCosHealth } from './integrations/cos/client.js';
+import { checkStorageHealth } from './integrations/storage/index.js';
 import authRoutes from './routes/auth.routes.js';
 import adminAuthRoutes from './routes/adminAuth.routes.js';
 import reportRoutes from './routes/report.routes.js';
@@ -66,22 +66,22 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Readiness check (verifies Cloudant and COS)
+// Readiness check (verifies Cloudant and configured storage)
 app.get('/api/v1/ready', async (_req, res) => {
-  const [cloudant, cos] = await Promise.all([
+  const [cloudant, storage] = await Promise.all([
     checkCloudantHealth(),
-    checkCosHealth(),
+    checkStorageHealth(),
   ]);
 
   const dependencies = {
     cloudant: cloudant.ok ? 'up' : 'down',
-    cos: cos.ok ? 'up' : 'down',
+    storage: storage.ok ? 'up' : 'down',
   };
 
-  if (!cloudant.ok || !cos.ok) {
+  if (!cloudant.ok || !storage.ok) {
     const failing = [];
     if (!cloudant.ok) failing.push('cloudant');
-    if (!cos.ok) failing.push('cos');
+    if (!storage.ok) failing.push('storage');
 
     return res.status(503).json({
       error: {

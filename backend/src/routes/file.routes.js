@@ -3,7 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
 import { getDoc, insertDoc, updateWithConflictRetry, isMockDbEnabled } from '../repositories/store.js';
-import { putObject, getObjectStream, deleteObject } from '../integrations/cos/client.js';
+import { putObject, getObjectStream, deleteObject } from '../integrations/storage/index.js';
 import { requireAuth, requireVerified } from '../middleware/auth.middleware.js';
 import { claimAccess } from '../services/claimAccess.js';
 

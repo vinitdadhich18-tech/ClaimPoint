@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import sharp from 'sharp';
 import { getDoc, insertDoc, updateWithConflictRetry, findWithBookmark, isMockDbEnabled } from '../repositories/store.js';
-import { putObject, getObjectStream } from '../integrations/cos/client.js';
+import { putObject, getObjectStream } from '../integrations/storage/index.js';
 import { mockObjects } from './file.routes.js';
 import { requireAuth, requireRole } from '../middleware/auth.middleware.js';
 import { assertTransition } from '../services/reportStateMachine.js';

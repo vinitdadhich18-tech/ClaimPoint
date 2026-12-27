@@ -9,6 +9,7 @@ import {
 import { requireAuth } from '../src/middleware/auth.middleware.js';
 import { redactObject } from '../src/utils/logger.js';
 import { getCloudantSetupClient } from '../src/integrations/cloudant/client.js';
+import { checkCosHealth } from '../src/integrations/cos/client.js';
 
 describe('Phase 1 — Configuration Validation', () => {
   it('passes with valid configuration', () => {
@@ -107,5 +108,15 @@ describe('Phase 1 — Cloudant Credential Separation', () => {
     process.env.CLOUDANT_APIKEY = 'writer-key-only';
     delete process.env.CLOUDANT_SETUP_APIKEY;
     expect(() => getCloudantSetupClient()).toThrow(/CLOUDANT_SETUP_APIKEY/);
+  });
+
+  it('checkCosHealth reports COS not configured when env vars are missing', async () => {
+    delete process.env.COS_ENDPOINT;
+    delete process.env.COS_APIKEY;
+    delete process.env.COS_INSTANCE_CRN;
+    delete process.env.COS_FILES_BUCKET;
+    const res = await checkCosHealth();
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe('COS not configured');
   });
 });

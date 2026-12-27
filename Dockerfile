@@ -19,7 +19,9 @@ RUN npm --prefix backend ci --omit=dev
 COPY backend/ ./backend/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+  && mkdir -p /var/lib/claimpoint/uploads \
+  && chown -R appuser:appgroup /var/lib/claimpoint/uploads
 USER appuser
 
 EXPOSE 8080

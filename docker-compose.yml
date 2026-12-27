@@ -10,3 +10,10 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=8080
+      - STORAGE_PROVIDER=local
+      - LOCAL_STORAGE_DIR=/var/lib/claimpoint/uploads
+    volumes:
+      - claimpoint_uploads:/var/lib/claimpoint/uploads
+
+volumes:
+  claimpoint_uploads:
