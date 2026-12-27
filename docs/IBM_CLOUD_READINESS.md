@@ -24,7 +24,10 @@ Last updated: **2026-12-26**
   - **Action**: Create `claimpoint-setup` (Manager → `CLOUDANT_SETUP_APIKEY`) and `claimpoint-app` (Writer → `CLOUDANT_APIKEY`) IAM service credentials in IBM Cloudant, configure both in `.env`, and run `npm run setup-db`.
 - **IBM Cloud Object Storage (Not Found)**:
   - `backend/src/integrations/cos/client.js` uses `ibm-cos-sdk-v2` with IAM (`apiKeyId`, `serviceInstanceId`, `endpoint`).
-  - **Action**: Provision a Standard-plan COS instance, create two private Smart Tier buckets (`COS_FILES_BUCKET`, `COS_BACKUP_BUCKET`) with public access disabled, and add a Writer service credential to `.env`.
+  - **Operations used at runtime**: `putObject`, `getObjectStream`, `headObject`, `deleteObject`, `listObjects`, and `headBucket` (`checkCosHealth`).
+  - **Minimum IAM**: **Writer** (or **Object Writer** + **Content Reader**) scoped to `COS_FILES_BUCKET` only.
+  - **Buckets**: Only `COS_FILES_BUCKET` is required for current runtime operations; `COS_BACKUP_BUCKET` is **planned** for future backup/restore jobs and is not accessed by the Express runtime.
+  - **Action**: Provision a Standard-plan COS instance, create a private Smart Tier `COS_FILES_BUCKET` (and optionally `COS_BACKUP_BUCKET` for future use) with public access disabled, and add the bucket-scoped Writer credential to `.env`.
 - **IBM Cloud Code Engine (Requires Pay-As-You-Go / Subscription)**:
   - `Dockerfile` is Code Engine-ready (multi-stage `node:22-alpine`, non-root `appuser`, `EXPOSE 8080`, `CMD ["node", "backend/server.js"]`).
   - **Blocker**: Account must be upgraded to Pay-As-You-Go (with a billing spending notification) and `ibmcloud` CLI installed before deploying.
@@ -35,3 +38,17 @@ Last updated: **2026-12-26**
 3. Provision COS buckets + Writer key, add `COS_*` to `.env`, and run `npm run check:cloud`.
 4. Run `node scripts/seed-admin.js` to create the Super Admin.
 5. Upgrade account (if desired) and deploy `claimpoint:1.0` to IBM Cloud Code Engine.
+
+## 5. Zero-Cost / Free-Only Architecture Strategy
+
+Under a **strict zero-chargeable-services** policy (no billing card, no Pay-As-You-Go upgrade):
+
+| Service | Free-Only Status | Notes |
+|---|---|---|
+| **IBM Cloudant (Lite)** | **Keep / Use** | Genuinely free Lite plan (1 GB, no credit card). `claimpoint` and `claimpoint_audit` are preserved. |
+| **IBM Cloud Object Storage** | **Avoid** | Lite plan withdrawn; Standard plan requires Pay-As-You-Go and becomes chargeable after 12 months / beyond free allowance. |
+| **IBM Cloud Code Engine** | **Avoid** | No Lite plan; requires Pay-As-You-Go or Subscription account. |
+
+### Free Alternatives
+- **File / Image Storage**: **Cloudinary** (free tier, no credit card) or **Supabase Storage** (free tier, no credit card), or local Docker volume for offline/viva demo.
+- **Docker Hosting**: **Local Docker** (`docker run -p 8080:8080 --env-file .env claimpoint:1.0`) for viva demonstration, or a free-tier Docker host (e.g., Render free web service).
