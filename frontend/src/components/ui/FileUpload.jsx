@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Upload, X } from 'lucide-react';
+
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export function FileUpload({
   id = 'file-upload',
   label,
-  accept = 'image/*',
+  accept = 'image/jpeg,image/png,image/webp',
   maxSizeMb = 5,
   onFileSelect,
   error: externalError,
@@ -13,23 +15,33 @@ export function FileUpload({
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   function handleFile(file) {
     if (!file) return;
+    if (!ALLOWED_TYPES.has(file.type)) {
+      setError('Only JPEG, PNG, or WebP images are allowed');
+      return;
+    }
     if (file.size > maxSizeMb * 1024 * 1024) {
       setError(`File must be smaller than ${maxSizeMb} MB`);
       return;
     }
     setError('');
     setFileName(file.name);
-    if (file.type.startsWith('image/')) {
-      setPreview(URL.createObjectURL(file));
-    } else {
-      setPreview(null);
-    }
+    setPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
     onFileSelect?.(file);
   }
 
   function clearFile() {
+    if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
     setFileName('');
     setError('');

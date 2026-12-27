@@ -30,7 +30,16 @@ app.set('trust proxy', 1);
 
 const allowedOrigin = process.env.APP_BASE_URL || 'http://localhost:5173';
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        'img-src': ["'self'", 'data:', 'blob:'],
+      },
+    },
+  })
+);
 app.use(
   cors({
     origin: allowedOrigin,

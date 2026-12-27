@@ -7,7 +7,7 @@ import { Textarea } from '../components/ui/Textarea';
 import { FileUpload } from '../components/ui/FileUpload';
 import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
-import { apiRequest } from '../services/api';
+import { apiRequest, API_BASE_URL } from '../services/api';
 import { CATEGORIES, CAMPUS_LOCATIONS } from '../constants/catalog';
 
 const DRAFT_KEY = 'claimpoint_report_draft';
@@ -26,6 +26,8 @@ export function ReportFormPage() {
   const [description, setDescription] = useState('');
   const [privateDetails, setPrivateDetails] = useState('');
   const [noPhotoReason, setNoPhotoReason] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [createdReportId, setCreatedReportId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -57,21 +59,47 @@ export function ReportFormPage() {
     e.preventDefault();
     setLoading(true);
     setToast(null);
+    let reportId = createdReportId;
     try {
-      await apiRequest('/reports', {
-        method: 'POST',
-        body: JSON.stringify({
-          kind,
-          itemName,
-          category,
-          locationId,
-          locationDetail,
-          eventDate,
-          description,
-          privateDetails,
-          noPhotoReason,
-        }),
-      });
+      if (!reportId) {
+        const res = await apiRequest('/reports', {
+          method: 'POST',
+          body: JSON.stringify({
+            kind,
+            itemName,
+            category,
+            locationId,
+            locationDetail,
+            eventDate,
+            description,
+            privateDetails,
+            noPhotoReason,
+          }),
+        });
+        reportId = res.data._id;
+        setCreatedReportId(reportId);
+      }
+
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append('images', selectedFile);
+        const uploadRes = await fetch(
+          `${API_BASE_URL}/files/reports/${encodeURIComponent(reportId)}`,
+          {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'ClaimPoint' },
+            body: formData,
+          }
+        );
+        if (!uploadRes.ok) {
+          const errPayload = await uploadRes.json().catch(() => null);
+          throw new Error(
+            `Report created, but photo upload failed: ${errPayload?.error?.message || uploadRes.status}`
+          );
+        }
+      }
+
       localStorage.removeItem(DRAFT_KEY);
       navigate('/dashboard');
     } catch (err) {
@@ -121,9 +149,17 @@ export function ReportFormPage() {
         required
       />
 
+      <FileUpload
+        label={
+          kind === 'found'
+            ? 'Photo of Found Item (do not photograph ID or card numbers)'
+            : 'Photo of Lost Item (optional)'
+        }
+        onFileSelect={setSelectedFile}
+      />
+
       {kind === 'found' && (
         <div className="space-y-4 rounded-[4px] border border-[var(--color-stone)] bg-[var(--color-ivory)] p-4">
-          <FileUpload label="Photo of Found Item (do not photograph ID or card numbers)" />
           <Input id="no-photo-reason" label="Or state why it cannot be photographed" value={noPhotoReason} onChange={(e) => setNoPhotoReason(e.target.value)} />
           <Textarea id="private-details" label="Private Identifying Details (only the college office sees this)" value={privateDetails} onChange={(e) => setPrivateDetails(e.target.value)} rows={3} />
         </div>

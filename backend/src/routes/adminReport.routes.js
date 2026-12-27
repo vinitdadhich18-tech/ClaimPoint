@@ -208,4 +208,89 @@ router.post('/:id/redact', async (req, res, next) => {
   }
 });
 
+// Approve a found/lost original photo without visual redaction (creates a separate stripped WebP public copy)
+router.post('/:id/approve-photo', async (req, res, next) => {
+  try {
+    const { fileId, confirmed } = req.body || {};
+    if (confirmed !== true) {
+      return res.status(400).json({ error: { code: 'CONFIRMATION_REQUIRED', message: 'Explicit admin confirmation is required', details: null } });
+    }
+
+    const report = await getDoc(db(), req.params.id);
+    if (!report || report.type !== 'report') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Report not found', details: null } });
+    }
+
+    const origFile = await getDoc(db(), fileId);
+    if (!origFile || origFile.reportId !== report._id || origFile.purpose !== 'report_original') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Original image not found', details: null } });
+    }
+
+    if (origFile.publicCopyId) {
+      return res.status(409).json({ error: { code: 'DUPLICATE_PUBLIC_COPY', message: 'A public copy already exists for this image', details: null } });
+    }
+
+    let origBuffer;
+    if (isMockDbEnabled()) {
+      origBuffer = mockObjects.get(origFile.objectKey);
+    } else {
+      const stream = getObjectStream({ bucket: origFile.bucket, key: origFile.objectKey });
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      origBuffer = Buffer.concat(chunks);
+    }
+    if (!origBuffer) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Image object missing', details: null } });
+    }
+
+    const cleanBuffer = await sharp(origBuffer).webp({ quality: 82 }).toBuffer();
+    const publicFileId = `file:${crypto.randomUUID()}`;
+    const publicKey = `reports/${report._id}/public-${crypto.randomUUID()}.webp`;
+    const sha256 = crypto.createHash('sha256').update(cleanBuffer).digest('hex');
+
+    if (isMockDbEnabled()) {
+      mockObjects.set(publicKey, cleanBuffer);
+    } else {
+      await putObject({ bucket: origFile.bucket, key: publicKey, body: cleanBuffer, contentType: 'image/webp' });
+    }
+
+    await insertDoc(db(), {
+      _id: publicFileId,
+      type: 'file',
+      ownerId: origFile.ownerId,
+      reportId: report._id,
+      purpose: 'report_public',
+      sourceFileId: origFile._id,
+      bucket: origFile.bucket,
+      objectKey: publicKey,
+      mime: 'image/webp',
+      size: cleanBuffer.length,
+      sha256,
+      visibility: 'public',
+    });
+
+    await updateWithConflictRetry(db(), origFile._id, (f) => ({
+      ...f,
+      publicCopyId: publicFileId,
+    }));
+
+    await updateWithConflictRetry(db(), report._id, (d) => ({
+      ...d,
+      publicImageIds: [...(d.publicImageIds || []), publicFileId],
+    }));
+
+    await recordAudit({
+      adminId: req.user.sub,
+      action: 'report.approve_photo_no_redaction',
+      targetType: 'report',
+      targetId: report._id,
+      reason: `Approved photo ${origFile._id} without visual redaction -> ${publicFileId}`,
+    });
+
+    return res.status(201).json({ data: { publicFileId }, meta: null });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 export default router;

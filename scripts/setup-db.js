@@ -5,6 +5,8 @@ const MAIN_DB = process.env.CLOUDANT_DB || 'claimpoint';
 const AUDIT_DB = process.env.CLOUDANT_AUDIT_DB || 'claimpoint_audit';
 
 const INDEXES = [
+  { name: 'idx-reports-admin-all', fields: [{ type: 'desc' }, { createdAt: 'desc' }] },
+  { name: 'idx-reports-admin-status', fields: [{ type: 'desc' }, { status: 'desc' }, { createdAt: 'desc' }] },
   { name: 'idx-reports-published', fields: ['type', 'status', 'kind', 'createdAt'] },
   { name: 'idx-reports-category', fields: ['type', 'status', 'category', 'createdAt'] },
   { name: 'idx-reports-reporter', fields: ['type', 'reporterId', 'createdAt'] },
@@ -74,6 +76,15 @@ async function main() {
     });
     console.log(`Ensured index: ${idx.name}`);
   }
+
+  await client.postIndex({
+    db: AUDIT_DB,
+    ddoc: 'idx-audit-all',
+    name: 'idx-audit-all',
+    index: { fields: [{ type: 'desc' }, { createdAt: 'desc' }] },
+    type: 'json',
+  });
+  console.log('Ensured index: idx-audit-all on audit DB');
 
   try {
     await client.getDocument({ db: MAIN_DB, docId: 'settings:app' });

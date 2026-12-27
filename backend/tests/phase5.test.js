@@ -48,6 +48,7 @@ describe('Phase 5 — Security & End-to-End Journey Tests', () => {
     expect(res.status).toBe(200);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res.headers['content-security-policy']).toContain('blob:');
   });
 
   it('completes the full ClaimPoint journey: report -> approve -> receive -> claim -> approve -> OTP -> confirm -> returned', async () => {

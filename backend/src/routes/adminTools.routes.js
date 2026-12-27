@@ -159,4 +159,68 @@ router.get('/settings', async (_req, res, next) => {
   }
 });
 
+// List claims (admin only, paginated & filterable)
+router.get('/claims', async (req, res, next) => {
+  try {
+    const { status, limit = '25', bookmark } = req.query;
+    const selector = { type: 'claim' };
+    if (status) selector.status = status;
+
+    const result = await findWithBookmark(db(), {
+      selector,
+      sort: [{ createdAt: 'desc' }],
+      limit: Math.min(Number.parseInt(limit, 10) || 25, 100),
+      bookmark: bookmark || undefined,
+    });
+
+    const safeClaims = result.docs.map((c) => ({
+      _id: c._id,
+      reportId: c.reportId,
+      claimantId: c.claimantId,
+      status: c.status,
+      explanation: c.explanation,
+      answers: c.answers,
+      decisionReason: c.decisionReason || null,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    }));
+
+    res.status(200).json({ data: safeClaims, meta: { bookmark: result.bookmark } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// List users (admin only, safe fields only — never passwordHash or OTPs)
+router.get('/users', async (req, res, next) => {
+  try {
+    const { role, accountStatus, limit = '25', bookmark } = req.query;
+    const selector = { type: 'user' };
+    if (role) selector.role = role;
+    if (accountStatus) selector.accountStatus = accountStatus;
+
+    const result = await findWithBookmark(db(), {
+      selector,
+      sort: [{ createdAt: 'desc' }],
+      limit: Math.min(Number.parseInt(limit, 10) || 25, 100),
+      bookmark: bookmark || undefined,
+    });
+
+    const safeUsers = result.docs.map((u) => ({
+      _id: u._id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      emailVerified: Boolean(u.emailVerified),
+      accountStatus: u.accountStatus,
+      suspendedUntil: u.suspendedUntil || null,
+      createdAt: u.createdAt,
+    }));
+
+    res.status(200).json({ data: safeUsers, meta: { bookmark: result.bookmark } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

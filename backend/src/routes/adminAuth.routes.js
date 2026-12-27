@@ -10,6 +10,7 @@ import {
 } from '../services/otp.service.js';
 import { sendEmail } from '../integrations/mailer/index.js';
 import { createRateLimiter } from '../middleware/rateLimiter.js';
+import { requireAuth, requireRole } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const db = () => process.env.CLOUDANT_DB || 'claimpoint';
@@ -122,5 +123,30 @@ router.post('/verify-otp', adminLimiter, async (req, res, next) => {
     return next(err);
   }
 });
+
+router.get(
+  '/me',
+  requireAuth(async (userId) => {
+    const u = await getDoc(db(), userId);
+    if (!u || u.accountStatus !== 'active') return null;
+    return u.sessionVersion;
+  }),
+  requireRole('super_admin'),
+  (req, res, next) => {
+    if (!req.user?.adminOtpVerified) {
+      return res.status(403).json({
+        error: { code: 'ADMIN_OTP_REQUIRED', message: 'Admin OTP verification required', details: null },
+      });
+    }
+    return next();
+  },
+  async (req, res) => {
+    const user = await getDoc(db(), req.user.sub);
+    res.status(200).json({
+      data: { user: { id: user._id, name: user.name, email: user.email, role: user.role } },
+      meta: null,
+    });
+  }
+);
 
 export default router;

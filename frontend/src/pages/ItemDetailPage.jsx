@@ -5,7 +5,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
 import { ImageFrame } from '../components/ui/ImageFrame';
 import { EmptyState } from '../components/ui/EmptyState';
-import { apiRequest } from '../services/api';
+import { apiRequest, API_BASE_URL } from '../services/api';
 
 export function ItemDetailPage() {
   const { id } = useParams();
@@ -41,7 +41,15 @@ export function ItemDetailPage() {
 
       <div className="grid gap-8 md:grid-cols-12">
         <div className="md:col-span-5">
-          <ImageFrame alt={item.itemName} className="h-72 w-full" />
+          <ImageFrame
+            src={
+              item.publicImageIds?.[0]
+                ? `${API_BASE_URL}/files/${encodeURIComponent(item.publicImageIds[0])}`
+                : undefined
+            }
+            alt={item.itemName}
+            className="h-72 w-full"
+          />
         </div>
         <div className="space-y-4 md:col-span-7">
           <div className="flex flex-wrap items-center gap-2">

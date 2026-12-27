@@ -5,7 +5,7 @@ import { assertTransition } from '../src/services/reportStateMachine.js';
 import { scorePair } from '../src/services/scoring.service.js';
 import { serializePublicReport } from '../src/serializers/report.serializer.js';
 import { resetMockDb, insertDoc, getDoc } from '../src/repositories/store.js';
-import { hashPassword } from '../src/services/auth.service.js';
+import { hashPassword, signAuthToken } from '../src/services/auth.service.js';
 import app from '../src/app.js';
 
 describe('Phase 3 — Unit Tests', () => {
@@ -213,5 +213,71 @@ describe('Phase 3 — Integration Tests (MOCK DB)', () => {
     const meAfter = await request(app).get('/api/v1/auth/me').set('Cookie', oldCookie);
     expect(meAfter.status).toBe(401);
     expect(meAfter.body.error.code).toBe('SESSION_REVOKED');
+  });
+
+  it('restores valid Super Admin session via GET /api/v1/admin/auth/me and rejects missing OTP claim', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    await insertDoc(db, {
+      _id: 'user:admin',
+      type: 'user',
+      name: 'Super Admin',
+      email: 'admin@example.edu',
+      role: 'super_admin',
+      emailVerified: true,
+      accountStatus: 'active',
+      sessionVersion: 1,
+    });
+
+    const unauth = await request(app).get('/api/v1/admin/auth/me');
+    expect(unauth.status).toBe(401);
+
+    const noOtpToken = signAuthToken({
+      userId: 'user:admin',
+      role: 'super_admin',
+      emailVerified: true,
+      sessionVersion: 1,
+      adminOtpVerified: false,
+    });
+    const noOtpRes = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', [`claimpoint_token=${noOtpToken}`]);
+    expect(noOtpRes.status).toBe(403);
+
+    const validToken = signAuthToken({
+      userId: 'user:admin',
+      role: 'super_admin',
+      emailVerified: true,
+      sessionVersion: 1,
+      adminOtpVerified: true,
+    });
+    const validRes = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', [`claimpoint_token=${validToken}`]);
+    expect(validRes.status).toBe(200);
+    expect(validRes.body.data.user.role).toBe('super_admin');
+  });
+
+  it('public report detail exposes publicImageIds only and never private imageIds', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    await insertDoc(db, {
+      _id: 'report:imgpub',
+      type: 'report',
+      kind: 'found',
+      itemName: 'Public Bottle',
+      category: 'Accessories',
+      description: 'Steel bottle',
+      locationId: 'loc-library',
+      eventDate: '2026-12-27',
+      status: 'published',
+      custody: 'stored',
+      imageIds: ['file:priv1'],
+      publicImageIds: ['file:pub1'],
+      reporterId: 'user:finder',
+    });
+
+    const res = await request(app).get('/api/v1/reports/report:imgpub');
+    expect(res.status).toBe(200);
+    expect(res.body.data.publicImageIds).toEqual(['file:pub1']);
+    expect(res.body.data.imageIds).toBeUndefined();
   });
 });

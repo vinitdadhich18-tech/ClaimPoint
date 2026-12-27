@@ -172,4 +172,129 @@ describe('Phase 4 — Integration Tests (MOCK DB)', () => {
     const pubGet = await request(app).get(`/api/v1/files/${publicFileId}`);
     expect(pubGet.status).toBe(200);
   });
+
+  it('lists admin claims and users without exposing passwordHash or secrets', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    await insertDoc(db, {
+      _id: 'user:admin',
+      type: 'user',
+      name: 'Admin',
+      email: 'admin@example.edu',
+      passwordHash: 'SECRET_HASH',
+      role: 'super_admin',
+      accountStatus: 'active',
+      sessionVersion: 1,
+    });
+    await insertDoc(db, {
+      _id: 'claim:r1:user:c1',
+      type: 'claim',
+      reportId: 'report:r1',
+      claimantId: 'user:c1',
+      status: 'submitted',
+    });
+
+    const adminToken = signAuthToken({
+      userId: 'user:admin',
+      role: 'super_admin',
+      emailVerified: true,
+      sessionVersion: 1,
+      adminOtpVerified: true,
+    });
+
+    const usersRes = await request(app)
+      .get('/api/v1/admin/users')
+      .set('Cookie', [`claimpoint_token=${adminToken}`]);
+    expect(usersRes.status).toBe(200);
+    expect(usersRes.body.data[0].passwordHash).toBeUndefined();
+
+    const claimsRes = await request(app)
+      .get('/api/v1/admin/claims')
+      .set('Cookie', [`claimpoint_token=${adminToken}`]);
+    expect(claimsRes.status).toBe(200);
+    expect(claimsRes.body.data).toHaveLength(1);
+  });
+
+  it('defines Cloudant Mango index for admin reports and audit sort (type, createdAt desc)', async () => {
+    const fs = await import('node:fs/promises');
+    const setupSrc = await fs.readFile('../scripts/setup-db.js', 'utf8');
+    expect(setupSrc).toContain("{ createdAt: 'desc' }");
+    expect(setupSrc).toContain('idx-audit-all');
+  });
+
+  it('approves photo without redaction, keeps original private, prevents duplicates, and leaves status unchanged', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    await insertDoc(db, {
+      _id: 'user:admin',
+      type: 'user',
+      role: 'super_admin',
+      accountStatus: 'active',
+      sessionVersion: 1,
+    });
+    await insertDoc(db, {
+      _id: 'report:noredact',
+      type: 'report',
+      kind: 'found',
+      status: 'under_review',
+      custody: 'awaiting_deposit',
+      reporterId: 'user:finder',
+      publicImageIds: [],
+    });
+
+    const samplePng = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: { r: 220, g: 229, b: 215 } },
+    }).png().toBuffer();
+
+    mockObjects.set('reports/report:noredact/orig.webp', samplePng);
+    await insertDoc(db, {
+      _id: 'file:orig_nr',
+      type: 'file',
+      ownerId: 'user:finder',
+      reportId: 'report:noredact',
+      purpose: 'report_original',
+      bucket: 'mock-bucket',
+      objectKey: 'reports/report:noredact/orig.webp',
+      mime: 'image/webp',
+      visibility: 'private',
+    });
+
+    const adminToken = signAuthToken({
+      userId: 'user:admin',
+      role: 'super_admin',
+      emailVerified: true,
+      sessionVersion: 1,
+      adminOtpVerified: true,
+    });
+
+    // Requires explicit confirmation
+    const unconf = await request(app)
+      .post('/api/v1/admin/reports/report:noredact/approve-photo')
+      .set('Cookie', [`claimpoint_token=${adminToken}`])
+      .send({ fileId: 'file:orig_nr' });
+    expect(unconf.status).toBe(400);
+
+    // Succeeds with confirmed: true
+    const ok = await request(app)
+      .post('/api/v1/admin/reports/report:noredact/approve-photo')
+      .set('Cookie', [`claimpoint_token=${adminToken}`])
+      .send({ fileId: 'file:orig_nr', confirmed: true });
+    expect(ok.status).toBe(201);
+    const pubId = ok.body.data.publicFileId;
+
+    // Original stays private (404), public copy is accessible (200)
+    expect((await request(app).get('/api/v1/files/file:orig_nr')).status).toBe(404);
+    expect((await request(app).get(`/api/v1/files/${pubId}`)).status).toBe(200);
+
+    // Duplicate retry rejected with 409
+    const dup = await request(app)
+      .post('/api/v1/admin/reports/report:noredact/approve-photo')
+      .set('Cookie', [`claimpoint_token=${adminToken}`])
+      .send({ fileId: 'file:orig_nr', confirmed: true });
+    expect(dup.status).toBe(409);
+
+    // Report status & custody unchanged
+    const { getDoc } = await import('../src/repositories/store.js');
+    const rep = await getDoc(db, 'report:noredact');
+    expect(rep.status).toBe('under_review');
+    expect(rep.custody).toBe('awaiting_deposit');
+  });
 });
