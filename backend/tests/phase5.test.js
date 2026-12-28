@@ -3,7 +3,7 @@ import request from 'supertest';
 import { resetMockDb, insertDoc } from '../src/repositories/store.js';
 import { hashPassword, signAuthToken } from '../src/services/auth.service.js';
 import { userIdFromEmail } from '../src/services/otp.service.js';
-import app from '../src/app.js';
+import app, { shouldUpgradeInsecureRequests } from '../src/app.js';
 
 describe('Phase 5 — Security & End-to-End Journey Tests', () => {
   beforeEach(() => {
@@ -49,6 +49,27 @@ describe('Phase 5 — Security & End-to-End Journey Tests', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
     expect(res.headers['content-security-policy']).toContain('blob:');
+    expect(res.headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
+  });
+
+  it('enables upgrade-insecure-requests in production when APP_BASE_URL is https or unset', () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevBase = process.env.APP_BASE_URL;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.APP_BASE_URL;
+      expect(shouldUpgradeInsecureRequests()).toBe(true);
+
+      process.env.APP_BASE_URL = 'https://claimpoint.example.edu';
+      expect(shouldUpgradeInsecureRequests()).toBe(true);
+
+      process.env.APP_BASE_URL = 'http://192.168.1.35:8080';
+      expect(shouldUpgradeInsecureRequests()).toBe(false);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+      if (prevBase === undefined) delete process.env.APP_BASE_URL;
+      else process.env.APP_BASE_URL = prevBase;
+    }
   });
 
   it('completes the full ClaimPoint journey: report -> approve -> receive -> claim -> approve -> OTP -> confirm -> returned', async () => {

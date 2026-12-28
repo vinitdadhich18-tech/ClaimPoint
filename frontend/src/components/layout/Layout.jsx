@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { to: '/report', label: 'nav.report' },
   { to: '/dashboard', label: 'nav.dashboard' },
   { to: '/auth', label: 'nav.signIn' },
+  { to: '/admin', label: 'nav.adminLogin' },
 ];
 
 export function Layout({ children }) {

@@ -30,12 +30,19 @@ app.set('trust proxy', 1);
 
 const allowedOrigin = process.env.APP_BASE_URL || 'http://localhost:5173';
 
+export function shouldUpgradeInsecureRequests() {
+  const baseUrl = process.env.APP_BASE_URL || '';
+  if (baseUrl.startsWith('http://')) return false;
+  return baseUrl.startsWith('https://') || process.env.NODE_ENV === 'production';
+}
+
 app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         'img-src': ["'self'", 'data:', 'blob:'],
+        'upgrade-insecure-requests': shouldUpgradeInsecureRequests() ? [] : null,
       },
     },
   })
