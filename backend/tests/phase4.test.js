@@ -297,4 +297,79 @@ describe('Phase 4 — Integration Tests (MOCK DB)', () => {
     expect(rep.status).toBe('under_review');
     expect(rep.custody).toBe('awaiting_deposit');
   });
+
+  it('rejects claims on lost reports, awaiting_deposit found reports, and duplicate claims', async () => {
+    const db = process.env.CLOUDANT_DB || 'claimpoint';
+    await insertDoc(db, {
+      _id: 'user:claimant1',
+      type: 'user',
+      role: 'student',
+      emailVerified: true,
+      accountStatus: 'active',
+      sessionVersion: 1,
+    });
+    await insertDoc(db, {
+      _id: 'report:lost1',
+      type: 'report',
+      kind: 'lost',
+      status: 'published',
+      custody: 'not_applicable',
+      reporterId: 'user:other',
+    });
+    await insertDoc(db, {
+      _id: 'report:awaiting1',
+      type: 'report',
+      kind: 'found',
+      status: 'published',
+      custody: 'awaiting_deposit',
+      reporterId: 'user:other',
+    });
+    await insertDoc(db, {
+      _id: 'report:stored1',
+      type: 'report',
+      kind: 'found',
+      status: 'published',
+      custody: 'stored',
+      reporterId: 'user:other',
+    });
+
+    const token = signAuthToken({
+      userId: 'user:claimant1',
+      role: 'student',
+      emailVerified: true,
+      sessionVersion: 1,
+    });
+
+    const payload = {
+      explanation: 'This item belongs to me because of my initials.',
+      answers: { whenLost: 'Monday', whereLost: 'Library', distinguishingFeatures: 'Initials' },
+    };
+
+    const lostRes = await request(app)
+      .post('/api/v1/reports/report:lost1/claims')
+      .set('Cookie', [`claimpoint_token=${token}`])
+      .send(payload);
+    expect(lostRes.status).toBe(409);
+    expect(lostRes.body.error.code).toBe('CLAIM_NOT_ALLOWED');
+
+    const awaitingRes = await request(app)
+      .post('/api/v1/reports/report:awaiting1/claims')
+      .set('Cookie', [`claimpoint_token=${token}`])
+      .send(payload);
+    expect(awaitingRes.status).toBe(409);
+    expect(awaitingRes.body.error.code).toBe('CLAIM_NOT_ALLOWED');
+
+    const okRes = await request(app)
+      .post('/api/v1/reports/report:stored1/claims')
+      .set('Cookie', [`claimpoint_token=${token}`])
+      .send(payload);
+    expect(okRes.status).toBe(201);
+
+    const dupRes = await request(app)
+      .post('/api/v1/reports/report:stored1/claims')
+      .set('Cookie', [`claimpoint_token=${token}`])
+      .send(payload);
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.error.code).toBe('DUPLICATE_CLAIM');
+  });
 });

@@ -5,12 +5,24 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
 import { ImageFrame } from '../components/ui/ImageFrame';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Modal } from '../components/ui/Modal';
+import { Input } from '../components/ui/Input';
+import { Textarea } from '../components/ui/Textarea';
+import { Toast } from '../components/ui/Toast';
 import { apiRequest, API_BASE_URL } from '../services/api';
 
 export function ItemDetailPage() {
   const { id } = useParams();
   const decodedId = decodeURIComponent(id || '');
   const [item, setItem] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [explanation, setExplanation] = useState('');
+  const [whenLost, setWhenLost] = useState('');
+  const [whereLost, setWhereLost] = useState('');
+  const [distinguishingFeatures, setDistinguishingFeatures] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [claimError, setClaimError] = useState('');
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     apiRequest(`/reports/${encodeURIComponent(decodedId)}`)
@@ -27,7 +39,32 @@ export function ItemDetailPage() {
     );
   }
 
-  const canClaim = item.kind === 'found' && item.custody === 'stored';
+  const canClaim = item.kind === 'found' && item.status === 'published' && item.custody === 'stored';
+
+  async function handleClaimSubmit(e) {
+    e.preventDefault();
+    setSubmitting(true);
+    setClaimError('');
+    try {
+      await apiRequest(`/reports/${encodeURIComponent(item._id)}/claims`, {
+        method: 'POST',
+        body: JSON.stringify({
+          explanation,
+          answers: { whenLost, whereLost, distinguishingFeatures },
+        }),
+      });
+      setModalOpen(false);
+      setExplanation('');
+      setWhenLost('');
+      setWhereLost('');
+      setDistinguishingFeatures('');
+      setToast({ type: 'info', message: 'Ownership claim submitted for office review.' });
+    } catch (err) {
+      setClaimError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -58,7 +95,7 @@ export function ItemDetailPage() {
           </div>
           <h1 className="text-3xl font-semibold">{item.itemName}</h1>
           <p className="text-sm text-[var(--color-muted)]">
-            {item.category} · {item.locationName} · {item.eventDate}
+            {item.category} · {item.locationId} · {item.eventDate}
           </p>
           <p className="text-base text-[var(--color-charcoal)]">{item.description}</p>
 
@@ -71,12 +108,65 @@ export function ItemDetailPage() {
           )}
 
           <div className="pt-2">
-            <Button disabled={!canClaim}>
-              {canClaim ? 'Submit Ownership Claim (Phase 4)' : 'Claims Unavailable'}
+            <Button disabled={!canClaim} onClick={() => setModalOpen(true)}>
+              {canClaim ? 'Submit Ownership Claim' : 'Claims Unavailable'}
             </Button>
           </div>
         </div>
       </div>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Submit Ownership Claim">
+        <form onSubmit={handleClaimSubmit} className="space-y-4">
+          <Textarea
+            id="claim-explanation"
+            label="Why does this item belong to you?"
+            value={explanation}
+            onChange={(e) => setExplanation(e.target.value)}
+            minLength={10}
+            required
+          />
+          <Input
+            id="claim-when"
+            label="When did you lose it?"
+            value={whenLost}
+            onChange={(e) => setWhenLost(e.target.value)}
+            minLength={2}
+            required
+          />
+          <Input
+            id="claim-where"
+            label="Where did you lose it?"
+            value={whereLost}
+            onChange={(e) => setWhereLost(e.target.value)}
+            minLength={2}
+            required
+          />
+          <Textarea
+            id="claim-features"
+            label="Distinguishing features (only the office sees this)"
+            value={distinguishingFeatures}
+            onChange={(e) => setDistinguishingFeatures(e.target.value)}
+            rows={3}
+            minLength={2}
+            required
+          />
+          {claimError && (
+            <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
+              {claimError}
+            </p>
+          )}
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting} disabled={submitting}>
+              {submitting ? 'Submitting...' : 'Submit Claim'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
 }

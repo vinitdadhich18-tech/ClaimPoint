@@ -17,12 +17,13 @@ export function AuthPage() {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [registerError, setRegisterError] = useState('');
+  const [authError, setAuthError] = useState('');
   const [toast, setToast] = useState(null);
 
   async function handleLogin(e) {
     e.preventDefault();
     setLoading(true);
+    setAuthError('');
     setToast(null);
     try {
       await apiRequest('/auth/login', {
@@ -31,7 +32,7 @@ export function AuthPage() {
       });
       navigate('/dashboard');
     } catch (err) {
-      setToast({ type: 'error', message: err.message });
+      setAuthError(err.message);
     } finally {
       setLoading(false);
     }
@@ -98,7 +99,7 @@ export function AuthPage() {
   async function handleRegister(e) {
     e.preventDefault();
     setLoading(true);
-    setRegisterError('');
+    setAuthError('');
     setToast(null);
     try {
       const res = await apiRequest('/auth/register', {
@@ -108,7 +109,7 @@ export function AuthPage() {
       setToast({ type: 'info', message: res.data.message });
       setMode('otp');
     } catch (err) {
-      setRegisterError(err.message);
+      setAuthError(err.message);
     } finally {
       setLoading(false);
     }
@@ -261,21 +262,44 @@ export function AuthPage() {
           ]}
           activeId={mode}
           onChange={(nextMode) => {
-            setRegisterError('');
+            setAuthError('');
             setMode(nextMode);
           }}
         />
 
       {mode === 'login' && (
         <form className="space-y-4" onSubmit={handleLogin}>
-          <Input id="login-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <Input id="login-pass" type="password" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Input
+            id="login-email"
+            type="email"
+            label="College Email"
+            value={email}
+            onChange={(e) => {
+              setAuthError('');
+              setEmail(e.target.value);
+            }}
+            required
+          />
+          <Input
+            id="login-pass"
+            type="password"
+            label="Password"
+            value={password}
+            onChange={(e) => {
+              setAuthError('');
+              setPassword(e.target.value);
+            }}
+            required
+          />
           <Button type="submit" className="w-full" loading={loading}>
             Sign In
           </Button>
           <button
             type="button"
-            onClick={() => setMode('forgot')}
+            onClick={() => {
+              setAuthError('');
+              setMode('forgot');
+            }}
             className="w-full text-center text-xs font-medium text-[var(--color-forest)] hover:underline"
           >
             Forgot password?
@@ -290,7 +314,7 @@ export function AuthPage() {
             label="Full Name"
             value={name}
             onChange={(e) => {
-              setRegisterError('');
+              setAuthError('');
               setName(e.target.value);
             }}
             required
@@ -301,7 +325,7 @@ export function AuthPage() {
             label="College Email"
             value={email}
             onChange={(e) => {
-              setRegisterError('');
+              setAuthError('');
               setEmail(e.target.value);
             }}
             required
@@ -312,7 +336,7 @@ export function AuthPage() {
             label="Password (min 10 chars)"
             value={password}
             onChange={(e) => {
-              setRegisterError('');
+              setAuthError('');
               setPassword(e.target.value);
             }}
             minLength={10}
@@ -366,14 +390,14 @@ export function AuthPage() {
 
       </div>
 
-      {mode === 'register' && registerError && (
+      {(mode === 'login' || mode === 'register') && authError && (
         <div
           role="alert"
           aria-live="assertive"
           className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--color-danger)]/40 bg-[#F9E6E6] px-4 py-3 text-center text-sm font-medium text-[var(--color-danger)]"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{registerError}</span>
+          <span>{authError}</span>
         </div>
       )}
 
