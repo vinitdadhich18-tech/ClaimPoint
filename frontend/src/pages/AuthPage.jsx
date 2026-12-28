@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import { Tabs } from '../components/ui/Tabs';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -16,6 +17,7 @@ export function AuthPage() {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [registerError, setRegisterError] = useState('');
   const [toast, setToast] = useState(null);
 
   async function handleLogin(e) {
@@ -96,6 +98,7 @@ export function AuthPage() {
   async function handleRegister(e) {
     e.preventDefault();
     setLoading(true);
+    setRegisterError('');
     setToast(null);
     try {
       const res = await apiRequest('/auth/register', {
@@ -105,7 +108,7 @@ export function AuthPage() {
       setToast({ type: 'info', message: res.data.message });
       setMode('otp');
     } catch (err) {
-      setToast({ type: 'error', message: err.message });
+      setRegisterError(err.message);
     } finally {
       setLoading(false);
     }
@@ -246,18 +249,22 @@ export function AuthPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
-      <h1 className="text-2xl font-semibold">Campus Account</h1>
-      <Tabs
-        tabs={[
-          { id: 'login', label: 'Sign In' },
-          { id: 'register', label: 'Register' },
-          { id: 'otp', label: 'Verify OTP' },
-          { id: 'forgot', label: 'Reset Password' },
-        ]}
-        activeId={mode}
-        onChange={setMode}
-      />
+    <div className="mx-auto max-w-md space-y-4">
+      <div className="space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
+        <h1 className="text-2xl font-semibold">Campus Account</h1>
+        <Tabs
+          tabs={[
+            { id: 'login', label: 'Sign In' },
+            { id: 'register', label: 'Register' },
+            { id: 'otp', label: 'Verify OTP' },
+            { id: 'forgot', label: 'Reset Password' },
+          ]}
+          activeId={mode}
+          onChange={(nextMode) => {
+            setRegisterError('');
+            setMode(nextMode);
+          }}
+        />
 
       {mode === 'login' && (
         <form className="space-y-4" onSubmit={handleLogin}>
@@ -278,9 +285,39 @@ export function AuthPage() {
 
       {mode === 'register' && (
         <form className="space-y-4" onSubmit={handleRegister}>
-          <Input id="reg-name" label="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <Input id="reg-email" type="email" label="College Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <Input id="reg-pass" type="password" label="Password (min 10 chars)" value={password} onChange={(e) => setPassword(e.target.value)} minLength={10} required />
+          <Input
+            id="reg-name"
+            label="Full Name"
+            value={name}
+            onChange={(e) => {
+              setRegisterError('');
+              setName(e.target.value);
+            }}
+            required
+          />
+          <Input
+            id="reg-email"
+            type="email"
+            label="College Email"
+            value={email}
+            onChange={(e) => {
+              setRegisterError('');
+              setEmail(e.target.value);
+            }}
+            required
+          />
+          <Input
+            id="reg-pass"
+            type="password"
+            label="Password (min 10 chars)"
+            value={password}
+            onChange={(e) => {
+              setRegisterError('');
+              setPassword(e.target.value);
+            }}
+            minLength={10}
+            required
+          />
           <Button type="submit" className="w-full" loading={loading}>
             Create Account
           </Button>
@@ -325,6 +362,19 @@ export function AuthPage() {
             Update Password
           </Button>
         </form>
+      )}
+
+      </div>
+
+      {mode === 'register' && registerError && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--color-danger)]/40 bg-[#F9E6E6] px-4 py-3 text-center text-sm font-medium text-[var(--color-danger)]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{registerError}</span>
+        </div>
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

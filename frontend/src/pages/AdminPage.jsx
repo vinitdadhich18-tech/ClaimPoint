@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { Tabs } from '../components/ui/Tabs';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
@@ -30,6 +31,7 @@ export function AdminPage() {
   const [authed, setAuthed] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [pendingReportAction, setPendingReportAction] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -107,6 +109,7 @@ export function AdminPage() {
   async function handlePasswordStep(e) {
     e.preventDefault();
     setAuthLoading(true);
+    setAuthError('');
     setToast(null);
     try {
       await apiRequest('/admin/auth/login', {
@@ -116,7 +119,7 @@ export function AdminPage() {
       setStep('otp');
       setToast({ type: 'info', message: 'OTP sent. Verify your email.' });
     } catch (err) {
-      setToast({ type: 'error', message: err.message });
+      setAuthError(err.message);
     } finally {
       setAuthLoading(false);
     }
@@ -125,6 +128,7 @@ export function AdminPage() {
   async function handleOtpStep(e) {
     e.preventDefault();
     setAuthLoading(true);
+    setAuthError('');
     setToast(null);
     try {
       await apiRequest('/admin/auth/verify-otp', {
@@ -134,7 +138,7 @@ export function AdminPage() {
       setAuthed(true);
       setToast({ type: 'info', message: 'Super Admin session active.' });
     } catch (err) {
-      setToast({ type: 'error', message: err.message });
+      setAuthError(err.message);
     } finally {
       setAuthLoading(false);
     }
@@ -284,24 +288,68 @@ export function AdminPage() {
 
   if (!authed) {
     return (
-      <div className="mx-auto max-w-md space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
-        <h1 className="text-2xl font-semibold">Super Admin Sign In</h1>
-        {step === 'password' ? (
-          <form className="space-y-4" onSubmit={handlePasswordStep}>
-            <Input id="admin-email" type="email" label="Admin Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <Input id="admin-pass" type="password" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            <Button type="submit" className="w-full" loading={authLoading} disabled={authLoading}>
-              {authLoading ? 'Verifying credentials...' : 'Continue to OTP'}
-            </Button>
-          </form>
-        ) : (
-          <form className="space-y-4" onSubmit={handleOtpStep}>
-            <Input id="admin-otp" label="6-Digit Admin OTP" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} required />
-            <Button type="submit" className="w-full" loading={authLoading} disabled={authLoading}>
-              {authLoading ? 'Verifying OTP...' : 'Verify & Enter'}
-            </Button>
-          </form>
+      <div className="mx-auto max-w-md space-y-4">
+        <div className="space-y-6 rounded-[6px] border border-[var(--color-stone)] bg-[var(--color-paper)] p-6">
+          <h1 className="text-2xl font-semibold">Super Admin Sign In</h1>
+          {step === 'password' ? (
+            <form className="space-y-4" onSubmit={handlePasswordStep}>
+              <Input
+                id="admin-email"
+                type="email"
+                label="Admin Email"
+                value={email}
+                onChange={(e) => {
+                  setAuthError('');
+                  setEmail(e.target.value);
+                }}
+                required
+              />
+              <Input
+                id="admin-pass"
+                type="password"
+                label="Password"
+                value={password}
+                onChange={(e) => {
+                  setAuthError('');
+                  setPassword(e.target.value);
+                }}
+                required
+              />
+              <Button type="submit" className="w-full" loading={authLoading} disabled={authLoading}>
+                {authLoading ? 'Verifying credentials...' : 'Continue to OTP'}
+              </Button>
+            </form>
+          ) : (
+            <form className="space-y-4" onSubmit={handleOtpStep}>
+              <Input
+                id="admin-otp"
+                label="6-Digit Admin OTP"
+                value={otp}
+                onChange={(e) => {
+                  setAuthError('');
+                  setOtp(e.target.value);
+                }}
+                maxLength={6}
+                required
+              />
+              <Button type="submit" className="w-full" loading={authLoading} disabled={authLoading}>
+                {authLoading ? 'Verifying OTP...' : 'Verify & Enter'}
+              </Button>
+            </form>
+          )}
+        </div>
+
+        {authError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--color-danger)]/40 bg-[#F9E6E6] px-4 py-3 text-center text-sm font-medium text-[var(--color-danger)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{authError}</span>
+          </div>
         )}
+
         {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       </div>
     );
