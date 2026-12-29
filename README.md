@@ -112,6 +112,10 @@ Verify health and readiness:
 - Process health: `http://localhost:8080/api/v1/health`
 - Cloudant & storage readiness: `http://localhost:8080/api/v1/ready`
 
+### Deployment Status
+
+The application currently runs as a production Docker Compose deployment at `http://localhost:8080`, connected to IBM Cloudant Lite for database operations. Public cloud deployment (for example, using IBM Cloud Code Engine) is pending. Uploaded files currently use a persistent local Docker named volume; external cloud object storage is optional and not currently active.
+
 ### 5. Local Development Mode (Without Docker)
 
 Run the backend and Vite dev server concurrently:
