@@ -6,7 +6,7 @@ Last updated: **2026-12-26**
 
 | Category | Status | Evidence |
 |---|---|---|
-| **Locally tested functionality** | Passing | 27/27 Vitest + Supertest tests, ESLint (0 errors), Vite production build, Docker `claimpoint:1.0` serving `/api/v1/health` (`200`) and `/` (`200`) on port `8080`. |
+| **Locally tested functionality** | Passing | 41/41 Vitest + Supertest tests, ESLint (0 errors), Vite production build, Docker `claimpoint:1.0` serving `/api/v1/health` (`200`) and `/` (`200`) on port `8080`. |
 | **Mocked functionality (dev/test only)** | Active in tests | `USE_MOCK_DB=true` (in-memory Cloudant & COS `Map`) and `MAIL_DRIVER=console`. Refused when `NODE_ENV=production`. |
 | **Verified live IBM Cloud functionality** | **Not yet tested** | No `.env` credentials configured locally; `npm run check:cloud` and `npm run setup-db` have not been run against live services. |
 
